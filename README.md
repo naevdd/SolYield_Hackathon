@@ -36,6 +36,8 @@ The downloaded bundles currently occupy about 635 MB combined; exact repository 
 
 ## Evaluate
 
+See the [Evaluator run guide](docs/EVALUATOR_GUIDE.md) for a clean-checkout walkthrough and reproducible checks.
+
 ```powershell
 npm test
 npm run build
