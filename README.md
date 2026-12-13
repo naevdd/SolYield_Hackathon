@@ -18,6 +18,8 @@ npm run dev
 
 Open the Vite URL printed in the terminal. The model download needs an internet connection once. After setup, `npm run build` and `npm run preview` serve a static app with local model files; translation makes no network requests. Keep the local preview server running when working offline.
 
+In the app, open **Language Packs** and install/activate **Malayalam** and **Hindi** before translating. This verifies the local model files against the saved manifest and records pack state in this browser. The packs start inactive in a fresh browser profile.
+
 ## What is included
 
 - **Proposal Studio:** Five dynamic templates, ten sample customers, conditional battery content, exact Decimal arithmetic, editable translated fields, IndexedDB variants, and JSON import/export.
@@ -28,17 +30,22 @@ Open the Vite URL printed in the terminal. The model download needs an internet 
 
 ## Models and licenses
 
-`scripts/setup_models.py` downloads the MIT-licensed distilled IndicTrans2 INT8 bundles from Hugging Face, prepares browser tokenizer directories, calculates per-file SHA-256 digests and sizes, and updates `data/packs/catalog.json` and its public copy. Model files are intentionally excluded from Git; rerun the setup script to restore them. `python scripts/setup_models.py --verify-only` checks local files against the saved manifest without accessing the network.
+`scripts/setup_models.py` downloads the MIT-licensed **distilled 200M INT8** IndicTrans2 bundles selected for the app from Hugging Face, prepares browser tokenizer directories, calculates per-file SHA-256 digests and sizes, and updates `data/packs/catalog.json` and its public copy. Model files are intentionally excluded from Git and `Source_Code.zip`; rerun the setup script to restore them. The exact repositories, revisions, sizes, checksums, and licenses are recorded in the catalog. `python scripts/setup_models.py --verify-only` checks local files against the saved manifest without accessing the network.
 
 The downloaded bundles currently occupy about 635 MB combined; exact repository revisions, per-file sizes, checksums and licenses are recorded in the generated catalog. The local browser runtime does not fetch model assets from Hugging Face. The npm and Python license metadata inventory is in [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md); regenerate it with `npm run licenses` after installing Python requirements.
 
 ## Evaluate
 
 ```powershell
+npm test
+npm run build
+python scripts/setup_models.py --verify-only
 python scripts/evaluate.py
 ```
 
-The report records chrF++, BLEU, protected-value retention, cold initialization, warm median/P95 latency, and desktop process memory. Supplied parallel target passages are used only after generation as scoring references. Extra probes have no expected output and are used for timing and integrity coverage. Semantic expectations are listed for human review; do not treat heuristic overlap as proof of meaning preservation.
+The first two commands run unit checks and create the production build. Manifest verification is offline and requires the model files to have been set up already. The evaluator also requires both model bundles; on a fresh checkout, run `python scripts/setup_models.py` once while online before verifying/evaluating. Its report records chrF++, BLEU, protected-value retention, cold initialization, warm median/P95 latency, and desktop process memory. Supplied parallel target passages are used only after generation as scoring references. Extra probes have no expected output and are used for timing and integrity coverage. Semantic expectations are listed for human review; do not treat heuristic overlap as proof of meaning preservation.
+
+`docs/MODEL_COMPARISON.md` records the separate 1B INT8 candidate evaluation. The app continues to use the smaller 200M INT8 bundles; candidate weights are not in the app, source archive, or model catalog.
 
 For a submission-ready benchmark, regenerate it from the final source/model revision and include the host CPU, RAM, OS, browser/runtime versions, and exact test method. Have fluent Malayalam and Hindi speakers review generated quality; this project does not claim native-speaker approval or mobile performance.
 
