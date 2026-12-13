@@ -1,0 +1,31 @@
+{
+  "note": "Additional inputs are inference-only probes. They contain no expected output and are never used to guide decoding.",
+  "en": [
+    {"id":"S01","text":"Inverter INV-03 reported -2.5 kW at 4:30 PM."},
+    {"id":"S02","text":"Do not restart the inverter until the insulation fault is resolved."},
+    {"id":"S03","text":"The battery SOC changed from 85% to 20%."},
+    {"id":"S04","text":"Apply a 7.5% discount to the service subtotal only."},
+    {"id":"S05","text":"The technician will inspect the panels tomorrow morning."},
+    {"id":"P01","text":"The plant generated less energy than expected today. Check the inverter, module soiling, and grid export before identifying a cause. Keep the alarm code 039 in the service report."},
+    {"id":"P02","text":"The sealed package should arrive at reception after 4:30 PM. Do not open it until the customer confirms the delivery. If it arrives tomorrow morning, notify the service coordinator."}
+  ],
+  "ml": [
+    {"id":"S01","text":"ഇൻവെർട്ടർ INV-03 4:30 PM-ന് -2.5 kW രേഖപ്പെടുത്തി."},
+    {"id":"S02","text":"ഇൻസുലേഷൻ തകരാർ പരിഹരിക്കുന്നതുവരെ ഇൻവെർട്ടർ പുനരാരംഭിക്കരുത്."},
+    {"id":"S03","text":"ബാറ്ററിയുടെ SOC 85%-ൽ നിന്ന് 20% ആയി മാറി."},
+    {"id":"S04","text":"സേവന ഉപമൊത്തത്തിൽ മാത്രം 7.5% ഇളവ് പ്രയോഗിക്കുക."},
+    {"id":"S05","text":"ടെക്നീഷ്യൻ നാളെ രാവിലെ പാനലുകൾ പരിശോധിക്കും."},
+    {"id":"P01","text":"ഇന്ന് പ്ലാന്റ് പ്രതീക്ഷിച്ചതിലും കുറവ് ഊർജം ഉൽപ്പാദിപ്പിച്ചു. കാരണം കണ്ടെത്തുന്നതിന് മുമ്പ് ഇൻവെർട്ടർ, മൊഡ്യൂളിലെ അഴുക്ക്, ഗ്രിഡിലേക്കുള്ള വൈദ്യുതി കയറ്റുമതി എന്നിവ പരിശോധിക്കുക. സേവന റിപ്പോർട്ടിൽ അലാറം കോഡ് 039 രേഖപ്പെടുത്തുക."},
+    {"id":"P02","text":"സീൽ ചെയ്ത പാക്കേജ് 4:30 PM-ന് ശേഷം സ്വീകരണ കേന്ദ്രത്തിൽ എത്തണം. ഉപഭോക്താവ് സ്ഥിരീകരിക്കുന്നതുവരെ അത് തുറക്കരുത്. നാളെ രാവിലെ എത്തിയാൽ സർവീസ് കോഓർഡിനേറ്ററെ അറിയിക്കുക."}
+  ],
+  "hi": [
+    {"id":"S01","text":"इन्वर्टर INV-03 ने 4:30 PM पर -2.5 kW दर्ज किया।"},
+    {"id":"S02","text":"इन्सुलेशन की खराबी दूर होने तक इन्वर्टर दोबारा शुरू न करें।"},
+    {"id":"S03","text":"बैटरी का SOC 85% से 20% हो गया।"},
+    {"id":"S04","text":"7.5% की छूट केवल सेवा उप-योग पर लागू करें।"},
+    {"id":"S05","text":"तकनीशियन कल सुबह पैनलों की जांच करेगा।"},
+    {"id":"P01","text":"आज संयंत्र ने अपेक्षा से कम ऊर्जा उत्पन्न की। कारण बताने से पहले इन्वर्टर, मॉड्यूल पर धूल और ग्रिड में बिजली निर्यात की जांच करें। सेवा रिपोर्ट में अलार्म कोड 039 दर्ज करें।"},
+    {"id":"P02","text":"सीलबंद पैकेज 4:30 PM के बाद रिसेप्शन पर पहुंचना चाहिए। ग्राहक की पुष्टि होने तक इसे न खोलें। यदि यह कल सुबह पहुंचे, तो सेवा समन्वयक को सूचित करें।"}
+  ]
+}
+

@@ -1,0 +1,29 @@
+{
+  "name": "@solyield/localization-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc -b && vite build",
+    "test": "tsx --test src/engine/core.test.mjs src/proposal/math.test.mjs src/proposal/renderer.test.mjs",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.2.0",
+    "@huggingface/tokenizers": "^0.2.0",
+    "decimal.js": "^10.6.0",
+    "onnxruntime-web": "^1.21.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "^5.8.3",
+    "tsx": "^4.19.4",
+    "vite": "^6.3.5"
+  }
+}
+

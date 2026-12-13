@@ -1,0 +1,9 @@
+huggingface-hub>=0.30,<1
+indictranstoolkit>=1.1.1
+numpy>=1.26
+onnxruntime>=1.20
+psutil>=5.9
+sacrebleu>=2.5
+tokenizers>=0.21,<0.24
+transformers>=4.57,<5
+

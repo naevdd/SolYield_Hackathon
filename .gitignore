@@ -1,0 +1,10 @@
+node_modules/
+app/node_modules/
+app/dist/
+app/public/models/**
+!app/public/models/.gitkeep
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+

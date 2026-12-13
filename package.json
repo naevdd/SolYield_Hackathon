@@ -1,0 +1,17 @@
+{
+  "name": "solyield-offline-localization",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": ["app"],
+  "scripts": {
+    "dev": "npm --workspace app run dev",
+    "build": "npm --workspace app run build",
+    "test": "npm --workspace app run test",
+    "preview": "npm --workspace app run preview",
+    "sync:data": "node scripts/sync_data.mjs",
+    "models:setup": "python scripts/setup_models.py",
+    "evaluate": "python scripts/evaluate.py"
+  }
+}
+
