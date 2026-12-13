@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "Source_Code.zip"
 EXCLUDED_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".pytest_cache", "dist", "models"}
-EXCLUDED_FILES = {"Source_Code.zip", "starter_kit.zip"}
+EXCLUDED_FILES = {"Source_Code.zip", "starter_kit.zip", "SUBMISSION_READINESS.md"}
 
 
 def current_revision() -> str:

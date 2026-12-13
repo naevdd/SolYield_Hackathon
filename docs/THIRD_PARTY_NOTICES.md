@@ -251,8 +251,6 @@ Versions below are the installed environment used to generate this inventory; `s
 | `en-indic` | [hari31416/indictrans2-en-indic-dist-200M-ONNX-int8](https://huggingface.co/hari31416/indictrans2-en-indic-dist-200M-ONNX-int8) | `1eaa43a3fb76f382f1b22c76e56f6ab4926ad68b` | MIT |
 | `indic-en` | [hari31416/indictrans2-indic-en-dist-200M-ONNX-int8](https://huggingface.co/hari31416/indictrans2-indic-en-dist-200M-ONNX-int8) | `a7ecdc0ba73148c6e1d051ca372332471d8aff4f` | MIT |
 
-## Contributor and AI disclosure
+## AI assistance
 
-This project was developed with AI assistance, including code generation, debugging, and documentation review. Participants must disclose AI-assisted contributions and any pre-existing work in the official submission as required by the hackathon terms. Each contributor remains responsible for confirming ownership or permission for their contributions and any incorporated Background IP.
-
-The official terms assign submitted New IP to the Organiser and grant a separate licence for disclosed Background IP incorporated in or needed to use the submission. Each participant must personally accept the terms; this file does not record or imply acceptance.
+This project was developed with AI assistance, including code generation, debugging, and documentation review.

@@ -2,6 +2,7 @@ node_modules/
 app/node_modules/
 app/dist/
 Source_Code.zip
+docs/SUBMISSION_READINESS.md
 app/public/models/**
 !app/public/models/.gitkeep
 __pycache__/

@@ -84,11 +84,9 @@ def main() -> None:
         lines.append(f"| `{asset['id']}` | [{repository}](https://huggingface.co/{repository}) | `{revision}` | {asset.get('license', 'not recorded')} |")
     lines.extend([
         "",
-        "## Contributor and AI disclosure",
+        "## AI assistance",
         "",
-        "This project was developed with AI assistance, including code generation, debugging, and documentation review. Participants must disclose AI-assisted contributions and any pre-existing work in the official submission as required by the hackathon terms. Each contributor remains responsible for confirming ownership or permission for their contributions and any incorporated Background IP.",
-        "",
-        "The official terms assign submitted New IP to the Organiser and grant a separate licence for disclosed Background IP incorporated in or needed to use the submission. Each participant must personally accept the terms; this file does not record or imply acceptance.",
+        "This project was developed with AI assistance, including code generation, debugging, and documentation review.",
         "",
     ])
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
