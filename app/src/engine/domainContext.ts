@@ -25,7 +25,8 @@ export function contextualize(text: string, domain: DomainType, hint?: string): 
   const lowerHint = (hint ?? '').toLowerCase();
   const hasString = /\bstring\b/i.test(text);
   if (hasString && (domain === 'solar' || /pv|photovoltaic/.test(lowerHint))) {
-    result = result.replace(/\bstring\b/gi, 'solar string');
+    result = result.replace(/\bstring\b/gi, (match, offset: number, source: string) =>
+      /\bsolar\s+$/i.test(source.slice(0, offset)) ? match : 'solar string');
   } else if (hasString && domain === 'general' && /sewing|thread|tailoring/.test(lowerHint)) {
     result = result.replace(/\bstring\b/gi, 'thread');
   }

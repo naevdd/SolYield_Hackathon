@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import argparse
 import json
 import platform
 import re
@@ -110,7 +111,13 @@ def model_translate(model: Any, text: str, source: str, target: str, declared: l
 
 def context_variant(text: str, domain: str, hint: str = "") -> str:
     if re.search(r"\bstring\b", text, re.I):
-        if domain == "solar" or re.search(r"pv|photovoltaic", hint, re.I): text = re.sub(r"\bstring\b", "solar string", text, flags=re.I)
+        if domain == "solar" or re.search(r"pv|photovoltaic", hint, re.I):
+            text = re.sub(
+                r"\bstring\b",
+                lambda match: match.group(0) if re.search(r"\bsolar\s+$", text[:match.start()], re.I) else "solar string",
+                text,
+                flags=re.I,
+            )
         elif re.search(r"sewing|thread|tailoring", hint, re.I): text = re.sub(r"\bstring\b", "thread", text, flags=re.I)
     if domain == "solar":
         for source, replacement in (("plant", "solar power plant"), ("export", "grid electricity export"), ("trip", "circuit breaker trip")):
@@ -143,14 +150,23 @@ def markdown(value: Any) -> str:
 
 
 def main() -> None:
-    if not all((folder / "encoder_model.onnx").exists() for folder in MODEL_DIRS.values()):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--en-indic-dir", type=Path, default=MODEL_DIRS["en-indic"])
+    parser.add_argument("--indic-en-dir", type=Path, default=MODEL_DIRS["indic-en"])
+    parser.add_argument("--output", type=Path, default=REPORT, help="Markdown report destination")
+    parser.add_argument("--model-label", default="current model")
+    parser.add_argument("--no-public-copy", action="store_true", help="Do not overwrite the app's displayed benchmark report")
+    args = parser.parse_args()
+    model_dirs = {"en-indic": args.en_indic_dir, "indic-en": args.indic_en_dir}
+    report_path = args.output.resolve()
+    if not all((folder / "encoder_model.onnx").exists() for folder in model_dirs.values()):
         raise SystemExit("Both ONNX bundles must be present; run python scripts/setup_models.py first.")
     process = psutil.Process()
     baseline_rss = process.memory_info().rss
     peak_rss = baseline_rss
     models: dict[str, Any] = {}
     cold_ms: dict[str, float] = {}
-    for direction, folder in MODEL_DIRS.items():
+    for direction, folder in model_dirs.items():
         print(f"Loading {direction} ONNX model…", flush=True)
         models[direction], cold_ms[direction] = load_model(folder)
         print(f"Loaded {direction} in {cold_ms[direction]:.0f} ms", flush=True)
@@ -162,11 +178,12 @@ def main() -> None:
     total_checks = baseline_checks = customized_checks = 0
     protected_total = protected_kept = 0
     semantic_samples: dict[str, list[float]] = {}
-    report_lines = ["# SolYield Offline Benchmark Report", "", f"Generated locally: {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}", "", "All inference calls use local ONNX files. Parallel target passages are read only after generation for corpus scoring. `expectedChecks` are used only by a separate back-translation heuristic, never by the generation call.", "", "## Test Environment and Method", "", f"- OS: {platform.platform()}", f"- CPU: {platform.processor() or platform.machine()} ({psutil.cpu_count(logical=False) or 'unknown'} physical / {psutil.cpu_count(logical=True) or 'unknown'} logical cores)", f"- Installed RAM: {psutil.virtual_memory().total / 1_000_000_000:.1f} GB", f"- Python: {platform.python_version()}", f"- ONNX Runtime: {version('onnxruntime')}", "- Evaluator: `scripts/evaluate.py`; local ONNX Runtime inference, no network calls. Warm calls are uncached; context preparation, span masking, and protected-value validation are included in timing. Cold initialization is reported separately.", "- The evaluator uses desktop Python ONNX Runtime, so these results are not browser or mobile latency measurements.", "", "## Model and Runtime Footprint", "", "| Direction | Revision | Downloaded size (MB) | Cold init (ms) |", "|---|---|---:|---:|"]
-    catalog = json.loads((DATA / "packs" / "catalog.json").read_text(encoding="utf-8"))
-    for asset in catalog.get("assets", []):
-        direction = asset.get("id")
-        report_lines.append(f"| {direction} | {asset.get('version', 'unknown')} | {asset.get('sizeBytes', 0) / 1_000_000:.1f} | {cold_ms.get(direction, 0):.0f} |")
+    report_lines = [f"# SolYield {args.model_label} benchmark report", "", f"Generated locally: {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}", "", "All inference calls use local ONNX files. Parallel target passages are read only after generation for corpus scoring. `expectedChecks` are used only by a separate back-translation heuristic, never by the generation call.", "", "## Test Environment and Method", "", f"- OS: {platform.platform()}", f"- CPU: {platform.processor() or platform.machine()} ({psutil.cpu_count(logical=False) or 'unknown'} physical / {psutil.cpu_count(logical=True) or 'unknown'} logical cores)", f"- Installed RAM: {psutil.virtual_memory().total / 1_000_000_000:.1f} GB", f"- Python: {platform.python_version()}", f"- ONNX Runtime: {version('onnxruntime')}", "- Evaluator: `scripts/evaluate.py` loads each bundle's pinned `translate.py` helper and uses its IndicTransToolkit preprocessing/postprocessing with local ONNX Runtime; no network calls are made. Warm calls are uncached; context preparation, span masking, and protected-value validation are included in timing. Cold initialization is reported separately.", "- These quality results use the Python helper path. They do not directly score the browser worker's JavaScript preprocessing, and desktop Python latency is not browser or mobile latency.", "", "## Model and Runtime Footprint", "", "| Direction | Revision | Downloaded size (MB) | Cold init (ms) |", "|---|---|---:|---:|"]
+    for direction, folder in model_dirs.items():
+        revision_file = folder / ".cache" / "huggingface" / "download" / "encoder_model.onnx.metadata"
+        revision = revision_file.read_text(encoding="utf-8").splitlines()[0] if revision_file.is_file() else "local bundle"
+        size_bytes = sum(item.stat().st_size for item in folder.rglob("*") if item.is_file() and ".cache" not in item.parts and "__pycache__" not in item.parts and item.suffix != ".pyc")
+        report_lines.append(f"| {direction} | {revision} | {size_bytes / 1_000_000:.1f} | {cold_ms.get(direction, 0):.0f} |")
     runtime_assets = ROOT / "app" / "dist" / "assets"
     runtime_bytes = sum(item.stat().st_size for item in runtime_assets.iterdir() if item.is_file() and (item.name.startswith("ort-") or item.name.startswith("translation.worker"))) if runtime_assets.exists() else 0
     report_lines += [f"", f"Built offline browser runtime assets (worker + WASM): {runtime_bytes / 1_000_000:.1f} MB. Peak incremental Python benchmark RSS: {(peak_rss - baseline_rss) / 1_000_000:.1f} MB before translation probes.", "", "## Quality by Direction", "", "chrF++ and BLEU are corpus metrics against the supplied reference passages. Semantic check rates are keyword heuristics over English output or a local back-translation; language review remains necessary.", "", "| Direction | Passages | chrF++ | BLEU | Protected values | Semantic checks baseline/custom | Median (ms) | P95 (ms) |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
@@ -268,12 +285,13 @@ def main() -> None:
             report_lines.append(f"| {markdown(item['id'])} | {markdown(item['baseline'])} | {markdown(item['customized'])} | {markdown(item['reference'])} | {base_score} | {custom_score} | {markdown(checks)} |")
         report_lines.append("")
     report_lines += ["## Peak Process Memory", "", f"Peak incremental RSS over evaluator startup: {(peak_rss - baseline_rss) / 1_000_000:.1f} MB. This is the Python ONNX evaluator process; browser WASM memory is not measured here.", ""]
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
-    public_report = ROOT / "app" / "public" / "docs" / REPORT.name
-    public_report.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(REPORT, public_report)
-    print(f"Benchmark report written to {REPORT}")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+    if not args.no_public_copy:
+        public_report = ROOT / "app" / "public" / "docs" / report_path.name
+        public_report.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(report_path, public_report)
+    print(f"Benchmark report written to {report_path}")
     print(f"Protected value retention: {100 * protected_kept / protected_total if protected_total else 100:.1f}%")
     print(f"Semantic heuristic baseline/customized: {100 * baseline_checks / total_checks if total_checks else 0:.1f}% / {100 * customized_checks / total_checks if total_checks else 0:.1f}%")
     print(f"Inference calls: {len(all_times)}; median={statistics.median(all_times):.1f} ms; p95={percentile(all_times, .95):.1f} ms")

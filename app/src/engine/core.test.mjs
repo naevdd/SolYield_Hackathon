@@ -48,6 +48,7 @@ test('flushes only complete chunk boundaries after split IDs and decimals', () =
 
 test('context selects solar, sewing, and neutral string meanings', () => {
   assert.match(contextualize('The string is damaged.', 'solar').text, /solar string/i);
+  assert.equal(contextualize('The solar string is damaged.', 'solar').text, 'The solar string is damaged.');
   assert.match(contextualize('The string is damaged.', 'general', 'sewing instructions').text, /thread/i);
   assert.equal(contextualize('The string is damaged.', 'general').ambiguous, true);
 });

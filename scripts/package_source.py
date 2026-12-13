@@ -14,9 +14,13 @@ EXCLUDED_FILES = {"Source_Code.zip", "starter_kit.zip"}
 
 def current_revision() -> str:
     try:
-        return subprocess.check_output(
+        revision = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
         ).strip()
+        dirty = subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        return revision + ("-dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
         return "uncommitted source snapshot"
 

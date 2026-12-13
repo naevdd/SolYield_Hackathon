@@ -50,14 +50,24 @@ export default function FreeTextPlayground({ onModelState }: { onModelState: (lo
         translate({ text, sourceLanguage: source, targetLanguage: target, context: { domain, hint, mode: 'customized' } }),
       ]);
       setBaselineResult(baseline); setContextResult(customized);
+      const integrityFallbacks: Record<string, string> = {};
+      if (baseline.warnings.some((warning) => warning.code === 'MISSING_PROTECTED_VALUE' || warning.code === 'ALTERED_SIGN_OR_UNIT')) integrityFallbacks['Baseline · context off'] = text;
+      if (customized.warnings.some((warning) => warning.code === 'MISSING_PROTECTED_VALUE' || warning.code === 'ALTERED_SIGN_OR_UNIT')) integrityFallbacks['Customized · context on'] = text;
+      setSourceFallbacks(integrityFallbacks);
       const unavailable = [baseline, customized].some((result) => result.warnings.some((warning) => warning.code === 'PACK_NOT_INSTALLED'));
-      setMessage(unavailable ? 'The selected language pack is unavailable. No network translation was attempted.' : 'Translation completed in the local model.');
+      const protectedValueFallback = Object.keys(integrityFallbacks).length > 0;
+      setMessage(unavailable
+        ? 'The selected language pack is unavailable. No network translation was attempted.'
+        : protectedValueFallback
+          ? 'A protected ID or value was not preserved. The original source is shown for the affected result.'
+          : 'Translation completed in the local model.');
       if (sampleId === 'T04') {
         const [sewing, neutral] = await Promise.all([
           translate({ text, sourceLanguage: source, targetLanguage: target, context: { domain: 'general', hint: 'sewing instructions', mode: 'customized' } }),
           translate({ text, sourceLanguage: source, targetLanguage: target, context: { domain: 'general', mode: 'customized' } }),
         ]);
-        setContextContrasts([{ title: 'General · sewing hint', result: sewing }, { title: 'General · no hint', result: neutral }]);
+        const contrasts = [{ title: 'General · sewing hint', result: sewing }, { title: 'General · no hint', result: neutral }];
+        setContextContrasts(contrasts);
       } else setContextContrasts([]);
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); onModelState(false); }
     finally { setBusy(false); }
