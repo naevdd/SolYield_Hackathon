@@ -17,7 +17,7 @@ REPOS = {
     "indic-en": "hari31416/indictrans2-indic-en-dist-200M-ONNX-int8",
 }
 ALLOW_PATTERNS = ["*.onnx", "*.onnx.data", "*.json", "translate.py", "README.md", "LICENSE*"]
-REQUIRED = ["encoder_model.onnx", "decoder_model.onnx", "decoder_with_past_model.onnx", "tokenizer_src.json", "tokenizer_tgt.json", "tokenizer_meta.json", "generation_config.json"]
+REQUIRED = ["encoder_model.onnx", "encoder_model.onnx.data", "decoder_model.onnx", "decoder_shared.onnx.data", "decoder_with_past_model.onnx", "tokenizer_src.json", "tokenizer_tgt.json", "tokenizer_meta.json", "generation_config.json"]
 
 
 def sha256(path: Path) -> str:
@@ -54,7 +54,7 @@ def snapshot(repo_id: str, folder: Path) -> str:
 def file_manifest(folder: Path) -> list[dict[str, Any]]:
     records = []
     for item in sorted(folder.rglob("*")):
-        if not item.is_file() or ".cache" in item.parts:
+        if not item.is_file() or ".cache" in item.parts or "__pycache__" in item.parts or item.suffix == ".pyc":
             continue
         records.append({"path": item.relative_to(folder).as_posix(), "sizeBytes": item.stat().st_size, "sha256": sha256(item)})
     return records
@@ -62,24 +62,41 @@ def file_manifest(folder: Path) -> list[dict[str, Any]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify-only", action="store_true", help="Verify existing model files and refresh their catalog entries.")
+    parser.add_argument("--verify-only", action="store_true", help="Verify files against the saved local manifest without network access.")
     args = parser.parse_args()
+    if args.verify_only:
+        try:
+            catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise SystemExit(f"Could not read the saved model manifest at {CATALOG}: {error}") from error
+        expected_assets = {asset.get("id"): asset for asset in catalog.get("assets", [])}
+        for asset_id, repo_id in REPOS.items():
+            folder = MODEL_ROOT / asset_id
+            expected = expected_assets.get(asset_id)
+            if not expected or not expected.get("files"):
+                raise SystemExit(f"No saved file manifest exists for {asset_id}; run model setup once while online.")
+            for filename in REQUIRED:
+                if not (folder / filename).is_file():
+                    raise SystemExit(f"Required model file is missing: {folder / filename}")
+            actual_files = file_manifest(folder)
+            expected_files = {entry["path"]: (entry["sizeBytes"], entry["sha256"]) for entry in expected["files"]}
+            actual_by_path = {entry["path"]: (entry["sizeBytes"], entry["sha256"]) for entry in actual_files}
+            if actual_by_path != expected_files:
+                missing = sorted(expected_files.keys() - actual_by_path.keys())
+                unexpected = sorted(actual_by_path.keys() - expected_files.keys())
+                changed = sorted(path for path in expected_files.keys() & actual_by_path.keys() if expected_files[path] != actual_by_path[path])
+                raise SystemExit(f"Model manifest mismatch for {asset_id}. Missing: {missing}; unexpected: {unexpected}; changed: {changed}")
+            print(f"Verified {asset_id} ({expected.get('version', repo_id)}): {len(actual_files)} files match the saved SHA-256 manifest.", flush=True)
+        return
     assets: list[dict[str, Any]] = []
     revisions: dict[str, str] = {}
     for asset_id, repo_id in REPOS.items():
         folder = MODEL_ROOT / asset_id
-        if not args.verify_only:
-            print(f"Downloading {repo_id} into {folder} (large model bundle)…", flush=True)
-            revisions[asset_id] = snapshot(repo_id, folder)
+        print(f"Downloading {repo_id} into {folder} (large model bundle)…", flush=True)
+        revisions[asset_id] = snapshot(repo_id, folder)
         for filename in REQUIRED:
             if not (folder / filename).exists():
                 raise SystemExit(f"Required model file is missing: {folder / filename}. Run without --verify-only to download it.")
-        if not revisions.get(asset_id):
-            try:
-                from huggingface_hub import HfApi
-                revisions[asset_id] = HfApi().model_info(repo_id).sha or "main"
-            except Exception:
-                revisions[asset_id] = "main"
         prepare_tokenizers(folder)
         files = file_manifest(folder)
         byte_count = sum(item["sizeBytes"] for item in files)
@@ -98,10 +115,15 @@ def main() -> None:
         print(f"Verified {asset_id}: {byte_count:,} bytes across {len(files)} files", flush=True)
     catalog = {
         "schemaVersion": 1,
-        "note": "Local ONNX model assets are measured and SHA-256 verified by scripts/setup_models.py. The runtime does not fetch remote assets.",
+        "note": "Model files are measured and hashed by scripts/setup_models.py; local pack installation checks listed sizes and SHA-256 values before activation. The runtime does not fetch remote assets.",
         "packs": [
-            {"locale": locale, "version": "1.0.0", "directions": [f"en-{locale}", f"{locale}-en"], "dependencies": ["indic-en", "en-indic"], "categories": f"{locale}/categories.json", "glossary": f"{locale}/glossary.json", "status": status, "active": active}
-            for locale, status, active in (("ml", "installed", True), ("hi", "installed", True), ("ta", "available", False), ("sw", "not_installed", False))
+            {"locale": locale, "version": "1.0.0", "directions": directions, "dependencies": dependencies, "categories": f"{locale}/categories.json", "glossary": f"{locale}/glossary.json", "status": status, "active": active}
+            for locale, status, active, directions, dependencies in (
+                ("ml", "available", False, ["en-ml", "ml-en"], ["indic-en", "en-indic"]),
+                ("hi", "available", False, ["en-hi", "hi-en"], ["indic-en", "en-indic"]),
+                ("ta", "available", False, ["en-ta", "ta-en"], ["indic-en", "en-indic"]),
+                ("sw", "not_included", False, [], []),
+            )
         ],
         "assets": assets,
     }

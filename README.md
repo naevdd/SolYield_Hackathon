@@ -4,7 +4,7 @@ A browser-first localization workspace for solar operations. Translation inferen
 
 ## Quick start
 
-Requirements: Node.js 20+, Python 3.10+, and about 1 GB of free disk space for both INT8 model bundles.
+Requirements: Node.js 20+, Python 3.10+, and at least 1 GB of free disk space for the two INT8 model bundles and browser runtime.
 
 ```powershell
 python -m venv .venv
@@ -21,15 +21,16 @@ Open the Vite URL printed in the terminal. The model download needs an internet 
 ## What is included
 
 - **Proposal Studio:** Five dynamic templates, ten sample customers, conditional battery content, exact Decimal arithmetic, editable translated fields, IndexedDB variants, and JSON import/export.
-- **Free Text:** English, Malayalam, Hindi, and Tamil paths supported by the shared IndicTrans2 bundles; context comparison, protected-value warnings, glossary editing, and chunk buffering. Swahili displays an explicit missing-pack warning.
-- **Language Packs:** Install/activate/remove local locale state, shared model references, SHA-256 and size inspection, and no-network missing-pack handling.
+- **Free Text:** English↔Malayalam and English↔Hindi are the required, evaluated paths. Tamil is an optional third path using the same IndicTrans2 bundles. Swahili is listed in the broader starter-kit data but is not implemented in this build.
+- **Proposal data:** Import English template and customer JSON files, edit customer values in a preview-only copy, and export the translated variant and category dictionary as separate locale files.
+- **Language Packs:** Install/activate/remove local locale state; installation checks every model asset's size and SHA-256 against the local manifest. Shared model references and offline missing-pack handling are included.
 - **Evaluation:** Offline corpus scoring and performance report generation with the same ONNX bundle files.
 
 ## Models and licenses
 
-`scripts/setup_models.py` downloads the MIT-licensed distilled IndicTrans2 INT8 bundles from Hugging Face, prepares browser tokenizer directories, calculates per-file SHA-256 digests and sizes, and updates `data/packs/catalog.json` and its public copy. Model files are intentionally excluded from Git; rerun the setup script to restore them.
+`scripts/setup_models.py` downloads the MIT-licensed distilled IndicTrans2 INT8 bundles from Hugging Face, prepares browser tokenizer directories, calculates per-file SHA-256 digests and sizes, and updates `data/packs/catalog.json` and its public copy. Model files are intentionally excluded from Git; rerun the setup script to restore them. `python scripts/setup_models.py --verify-only` checks local files against the saved manifest without accessing the network.
 
-The downloaded bundles currently occupy about 635 MB combined; exact per-file sizes and checksums are recorded in the generated catalog. The local browser runtime does not fetch model assets from Hugging Face.
+The downloaded bundles currently occupy about 635 MB combined; exact repository revisions, per-file sizes, checksums and licenses are recorded in the generated catalog. The local browser runtime does not fetch model assets from Hugging Face. The npm and Python license metadata inventory is in [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md); regenerate it with `npm run licenses` after installing Python requirements.
 
 ## Evaluate
 
@@ -38,6 +39,8 @@ python scripts/evaluate.py
 ```
 
 The report records chrF++, BLEU, protected-value retention, cold initialization, warm median/P95 latency, and desktop process memory. Supplied parallel target passages are used only after generation as scoring references. Extra probes have no expected output and are used for timing and integrity coverage. Semantic expectations are listed for human review; do not treat heuristic overlap as proof of meaning preservation.
+
+For a submission-ready benchmark, regenerate it from the final source/model revision and include the host CPU, RAM, OS, browser/runtime versions, and exact test method. Have fluent Malayalam and Hindi speakers review generated quality; this project does not claim native-speaker approval or mobile performance.
 
 ## Project layout
 
@@ -53,4 +56,12 @@ app/src/components/   Four application views
 ```
 
 The mobile document describes an Expo Dev Build/Hermes adapter path. This project does not include a native Expo application.
+
+## Hackathon scope and submission notes
+
+This build targets the attached Challenge 1 brief's minimum language set: Malayalam plus Hindi, with both directions for each. Tamil remains optional; Swahili is not part of this selected minimum. The broader `data/STARTER_README.md` lists all four regional languages, so it describes a larger scope than the attached challenge brief.
+
+AI assistance was used during implementation and must be accurately disclosed in the official submission. The hackathon terms require each contributor to accept the IP assignment individually and disclose pre-existing work and third-party materials. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) and [SUBMISSION_READINESS.md](docs/SUBMISSION_READINESS.md). No participant acceptance or external submission is recorded by this repository.
+
+Create the source-only submission archive after committing the final source with `python scripts/package_source.py`. It includes a revision marker and excludes Git history, installed dependencies, and local model weights; keep model artifacts separately if the organizer requires them.
 

@@ -31,6 +31,7 @@ export default function FreeTextPlayground({ onModelState }: { onModelState: (lo
   const [chunkTtft, setChunkTtft] = useState<number>();
   const [glossaryText, setGlossaryText] = useState('[]');
   const [contextContrasts, setContextContrasts] = useState<Array<{ title: string; result: TranslationResult }>>([]);
+  const [sourceFallbacks, setSourceFallbacks] = useState<Record<string, string>>({});
 
   useEffect(() => { void indexedDbStorage.get<unknown[]>(`glossary:${target}`).then((items) => setGlossaryText(JSON.stringify(items ?? [], null, 2))).catch(() => undefined); }, [target]);
 
@@ -42,13 +43,15 @@ export default function FreeTextPlayground({ onModelState }: { onModelState: (lo
   }
 
   async function run() {
-    setBusy(true); setMessage('Loading local model…'); onModelState(true);
+    setBusy(true); setMessage('Loading local model…'); setSourceFallbacks({}); onModelState(true);
     try {
       const [baseline, customized] = await Promise.all([
         translate({ text, sourceLanguage: source, targetLanguage: target, context: { domain, mode: 'baseline' } }),
         translate({ text, sourceLanguage: source, targetLanguage: target, context: { domain, hint, mode: 'customized' } }),
       ]);
-      setBaselineResult(baseline); setContextResult(customized); setMessage('Translation completed in the local model.');
+      setBaselineResult(baseline); setContextResult(customized);
+      const unavailable = [baseline, customized].some((result) => result.warnings.some((warning) => warning.code === 'PACK_NOT_INSTALLED'));
+      setMessage(unavailable ? 'The selected language pack is unavailable. No network translation was attempted.' : 'Translation completed in the local model.');
       if (sampleId === 'T04') {
         const [sewing, neutral] = await Promise.all([
           translate({ text, sourceLanguage: source, targetLanguage: target, context: { domain: 'general', hint: 'sewing instructions', mode: 'customized' } }),
@@ -108,7 +111,7 @@ export default function FreeTextPlayground({ onModelState }: { onModelState: (lo
     </div>
     <div className="panel results">
       <div className="eyebrow">Same input · different context mode</div>
-      <div className="result-columns">{[{ title: 'Baseline · context off', value: baselineResult }, { title: 'Customized · context on', value: contextResult }, ...contextContrasts.map(({ title, result }) => ({ title, value: result }))].map(({ title, value }) => <article className="result-card" key={title}><h3>{title}</h3><p className="translated-text">{value?.text ?? 'Run a translation to see the result.'}</p>{value && <div className="metric-line">{value.metrics.totalMs.toFixed(0)} ms · {value.metrics.tokensPerSec.toFixed(1)} tokens/s</div>}{value?.warnings.map((warning, index) => <div className="warning" key={index}><strong>{warning.code}</strong><span>{warning.message}</span></div>)}</article>)}</div>
+      <div className="result-columns">{[{ title: 'Baseline · context off', value: baselineResult }, { title: 'Customized · context on', value: contextResult }, ...contextContrasts.map(({ title, result }) => ({ title, value: result }))].map(({ title, value }) => { const useFallback = Object.hasOwn(sourceFallbacks, title); const protectedValueWarning = value?.warnings.some((warning) => warning.code === 'MISSING_PROTECTED_VALUE' || warning.code === 'ALTERED_SIGN_OR_UNIT'); return <article className="result-card" key={title}><h3>{title}</h3><p className="translated-text">{useFallback ? sourceFallbacks[title] : value?.text ?? 'Run a translation to see the result.'}</p>{useFallback && <p className="warning">Source text fallback is being shown for this result.</p>}{value && <div className="metric-line">{value.metrics.totalMs.toFixed(0)} ms · {value.metrics.tokensPerSec.toFixed(1)} tokens/s</div>}{value?.warnings.map((warning, index) => <div className="warning" key={index}><strong>{warning.code}</strong><span>{warning.message}</span></div>)}{protectedValueWarning && !useFallback && <button className="secondary" onClick={() => setSourceFallbacks((current) => ({ ...current, [title]: text }))}>Use source text fallback</button>}</article>; })}</div>
       <details className="glossary-editor"><summary>Custom glossary for {target.toUpperCase()}</summary><p className="muted">Edit JSON entries with term, preferredTranslations, preserveExact, and domains. Changes stay in IndexedDB on this device.</p><textarea rows={9} value={glossaryText} onChange={(event) => setGlossaryText(event.target.value)} /><button className="secondary" onClick={() => void saveGlossary()}>Save glossary</button></details>
       <div className="chunk-panel"><div><div className="eyebrow">Incremental buffer</div><h3>Sentence and token boundaries</h3><p className="muted">{chunkTtft === undefined ? 'TTFT will appear when the first full segment is translated.' : `Time to first translated segment: ${chunkTtft.toFixed(0)} ms`}</p></div><div className="chunk-stream">{chunks.map((chunk, index) => <span className="chunk" key={index}><strong>Input {index + 1}</strong><br />{chunk.source}<br /><strong>Output</strong><br />{chunk.output}</span>)}{pending && <span className="chunk pending">Buffering: {pending}</span>}{!chunks.length && !pending && <span className="muted">Run the sample to view emitted translations.</span>}</div></div>
     </div>

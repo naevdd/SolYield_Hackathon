@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "Local ONNX model assets are measured and SHA-256 verified by scripts/setup_models.py. The runtime does not fetch remote assets.",
+  "note": "Model files are measured and hashed by scripts/setup_models.py; local pack installation checks listed sizes and SHA-256 values before activation. The runtime does not fetch remote assets.",
   "packs": [
     {
       "locale": "ml",
@@ -15,8 +15,8 @@
       ],
       "categories": "ml/categories.json",
       "glossary": "ml/glossary.json",
-      "status": "installed",
-      "active": true
+      "status": "available",
+      "active": false
     },
     {
       "locale": "hi",
@@ -31,8 +31,8 @@
       ],
       "categories": "hi/categories.json",
       "glossary": "hi/glossary.json",
-      "status": "installed",
-      "active": true
+      "status": "available",
+      "active": false
     },
     {
       "locale": "ta",
@@ -53,17 +53,11 @@
     {
       "locale": "sw",
       "version": "1.0.0",
-      "directions": [
-        "en-sw",
-        "sw-en"
-      ],
-      "dependencies": [
-        "indic-en",
-        "en-indic"
-      ],
+      "directions": [],
+      "dependencies": [],
       "categories": "sw/categories.json",
       "glossary": "sw/glossary.json",
-      "status": "not_installed",
+      "status": "not_included",
       "active": false
     }
   ],

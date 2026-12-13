@@ -4,6 +4,7 @@ import { contextualize } from './domainContext.ts';
 import { ChunkBuffer } from './chunkBuffer.ts';
 import { protectSpans, restoreSpans } from './spanProtector.ts';
 import { fromModelScript, toModelScript } from './indicScript.ts';
+import { configureTranslationEngine, translate } from './index.ts';
 
 test('protects identifiers, signed units, template variables, and decimals', () => {
   const source = 'Keep INV-03 at -2.5 kW with {{limit}} and 125.4 kWh.';
@@ -49,5 +50,21 @@ test('context selects solar, sewing, and neutral string meanings', () => {
   assert.match(contextualize('The string is damaged.', 'solar').text, /solar string/i);
   assert.match(contextualize('The string is damaged.', 'general', 'sewing instructions').text, /thread/i);
   assert.equal(contextualize('The string is damaged.', 'general').ambiguous, true);
+});
+
+test('translation engine uses injected runtime, storage, and locale services', async () => {
+  const calls = [];
+  configureTranslationEngine({
+    modelRuntime: {
+      async translate(text, source, target) { calls.push({ text, source, target }); return { text, tokens: 3 }; },
+      async unload() {},
+    },
+    storage: { async get() { return undefined; }, async set() {}, async remove() {} },
+    async isLocaleInstalled(locale) { return locale === 'ml'; },
+    async loadBundledGlossary() { return []; },
+  });
+  const result = await translate({ text: 'Alarm 039 is active.', sourceLanguage: 'en', targetLanguage: 'ml' });
+  assert.equal(result.text, 'Alarm 039 is active.');
+  assert.deepEqual(calls, [{ text: 'Alarm <ID1> is active.', source: 'en', target: 'ml' }]);
 });
 

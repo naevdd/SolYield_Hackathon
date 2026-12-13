@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import platform
 import re
 import shutil
 import statistics
 import sys
 import time
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -92,17 +94,17 @@ def mask(text: str, protected: list[str]) -> tuple[str, list[tuple[str, str]]]:
     return text, spans
 
 
-def model_translate(model: Any, text: str, source: str, target: str, declared: list[str] | None = None, max_new_tokens: int = 128) -> tuple[str, float, list[str]]:
+def model_translate(model: Any, text: str, source: str, target: str, declared: list[str] | None = None, max_new_tokens: int = 128, started_at: float | None = None) -> tuple[str, float, list[str]]:
+    started = started_at or time.perf_counter()
     protected = find_protected(text, declared)
-    started = time.perf_counter()
     prepared, spans = mask(text, protected)
     output = model.translate(prepared, src_lang=LANG[source], tgt_lang=LANG[target], max_new_tokens=max_new_tokens)
-    elapsed = (time.perf_counter() - started) * 1000
     for token, original in spans:
         number = re.search(r"\d+", token).group(0)
         marker = re.compile(rf"(?:(?:<|\[|\()\s*ID\s*{number}\s*(?:>|\]|\)|′|'|’)?|आई\s*\.?\s*डी\s*\.?\s*{number}|ഐഡി\s*{number})", re.I)
         output = marker.sub(lambda _: original, output)
     missing = [original for token, original in spans if original not in output]
+    elapsed = (time.perf_counter() - started) * 1000
     return output, elapsed, missing
 
 
@@ -160,7 +162,7 @@ def main() -> None:
     total_checks = baseline_checks = customized_checks = 0
     protected_total = protected_kept = 0
     semantic_samples: dict[str, list[float]] = {}
-    report_lines = ["# SolYield Offline Benchmark Report", "", f"Generated locally: {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}", "", "All inference calls use local ONNX files. Parallel target passages are read only after generation for corpus scoring. `expectedChecks` are used only by a separate back-translation heuristic, never by the generation call.", "", "## Model and Runtime Footprint", "", "| Direction | Revision | Downloaded size (MB) | Cold init (ms) |", "|---|---|---:|---:|"]
+    report_lines = ["# SolYield Offline Benchmark Report", "", f"Generated locally: {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}", "", "All inference calls use local ONNX files. Parallel target passages are read only after generation for corpus scoring. `expectedChecks` are used only by a separate back-translation heuristic, never by the generation call.", "", "## Test Environment and Method", "", f"- OS: {platform.platform()}", f"- CPU: {platform.processor() or platform.machine()} ({psutil.cpu_count(logical=False) or 'unknown'} physical / {psutil.cpu_count(logical=True) or 'unknown'} logical cores)", f"- Installed RAM: {psutil.virtual_memory().total / 1_000_000_000:.1f} GB", f"- Python: {platform.python_version()}", f"- ONNX Runtime: {version('onnxruntime')}", "- Evaluator: `scripts/evaluate.py`; local ONNX Runtime inference, no network calls. Warm calls are uncached; context preparation, span masking, and protected-value validation are included in timing. Cold initialization is reported separately.", "- The evaluator uses desktop Python ONNX Runtime, so these results are not browser or mobile latency measurements.", "", "## Model and Runtime Footprint", "", "| Direction | Revision | Downloaded size (MB) | Cold init (ms) |", "|---|---|---:|---:|"]
     catalog = json.loads((DATA / "packs" / "catalog.json").read_text(encoding="utf-8"))
     for asset in catalog.get("assets", []):
         direction = asset.get("id")
@@ -182,9 +184,11 @@ def main() -> None:
             source_text = (DATA / "evaluation" / sample["files"][source]).read_text(encoding="utf-8").strip()
             reference = (DATA / "evaluation" / sample["files"][target]).read_text(encoding="utf-8").strip()
             declared = sample["context"].get("protectedTerms", []) if source == "en" else []
-            baseline, elapsed, missing = model_translate(models[direction], source_text, source, target, declared)
+            baseline_started = time.perf_counter()
+            baseline, elapsed, missing = model_translate(models[direction], source_text, source, target, declared, started_at=baseline_started)
+            custom_started = time.perf_counter()
             prepared = context_variant(source_text, sample["context"]["domain"])
-            customized, custom_elapsed, custom_missing = model_translate(models[direction], prepared, source, target, declared)
+            customized, custom_elapsed, custom_missing = model_translate(models[direction], prepared, source, target, declared, started_at=custom_started)
             timings += [elapsed, custom_elapsed]; all_times += [elapsed, custom_elapsed]
             refs.append(reference); hyps.append(customized)
             direction_protected += len(find_protected(source_text, declared)) * 2
@@ -213,8 +217,9 @@ def main() -> None:
     t04 = next(item for item in samples if item["id"] == "T04")
     t04_text = (DATA / "evaluation" / t04["files"]["en"]).read_text(encoding="utf-8").strip()
     for label, domain, hint in (("Solar", "solar", "photovoltaic equipment"), ("General + sewing hint", "general", "sewing instructions"), ("General, no hint", "general", "")):
+        started = time.perf_counter()
         prepared = context_variant(t04_text, domain, hint)
-        result, elapsed, _ = model_translate(models["en-indic"], prepared, "en", "ml")
+        result, elapsed, _ = model_translate(models["en-indic"], prepared, "en", "ml", started_at=started)
         all_times.append(elapsed); report_lines.append(f"| {label} | {markdown(result)} | {elapsed:.1f} |")
     report_lines += ["", "## Additional Probe Coverage", "", "Five short technical/general messages and two multi-sentence passages are evaluated per source language. English probes run to both Malayalam and Hindi; regional probes run to English. Probe text has no reference output and is excluded from corpus BLEU/chrF.", "", "| Direction | Probe inputs | Median (ms) | P95 (ms) | Missing protected values |", "|---|---:|---:|---:|---:|"]
     for source, target in (("en", "ml"), ("en", "hi"), ("ml", "en"), ("hi", "en")):

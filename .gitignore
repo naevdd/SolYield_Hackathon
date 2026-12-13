@@ -1,6 +1,7 @@
 node_modules/
 app/node_modules/
 app/dist/
+Source_Code.zip
 app/public/models/**
 !app/public/models/.gitkeep
 __pycache__/

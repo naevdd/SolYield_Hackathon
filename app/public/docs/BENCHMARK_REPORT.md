@@ -1,17 +1,27 @@
 # SolYield Offline Benchmark Report
 
-Generated locally: 2026-12-13 10:23 UTC
+Generated locally: 2026-12-13 11:59 UTC
 
 All inference calls use local ONNX files. Parallel target passages are read only after generation for corpus scoring. `expectedChecks` are used only by a separate back-translation heuristic, never by the generation call.
+
+## Test Environment and Method
+
+- OS: Windows-11-10.0.26300-SP0
+- CPU: AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD (8 physical / 16 logical cores)
+- Installed RAM: 14.9 GB
+- Python: 3.14.5
+- ONNX Runtime: 1.26.0
+- Evaluator: `scripts/evaluate.py`; local ONNX Runtime inference, no network calls. Warm calls are uncached; context preparation, span masking, and protected-value validation are included in timing. Cold initialization is reported separately.
+- The evaluator uses desktop Python ONNX Runtime, so these results are not browser or mobile latency measurements.
 
 ## Model and Runtime Footprint
 
 | Direction | Revision | Downloaded size (MB) | Cold init (ms) |
 |---|---|---:|---:|
-| en-indic | 1eaa43a3fb76f382f1b22c76e56f6ab4926ad68b | 341.2 | 13841 |
-| indic-en | a7ecdc0ba73148c6e1d051ca372332471d8aff4f | 293.5 | 5203 |
+| en-indic | 1eaa43a3fb76f382f1b22c76e56f6ab4926ad68b | 341.2 | 15479 |
+| indic-en | a7ecdc0ba73148c6e1d051ca372332471d8aff4f | 293.5 | 5579 |
 
-Built offline browser runtime assets (worker + WASM): 57.3 MB. Peak incremental Python benchmark RSS: 840.0 MB before translation probes.
+Built offline browser runtime assets (worker + WASM): 44.9 MB. Peak incremental Python benchmark RSS: 840.0 MB before translation probes.
 
 ## Quality by Direction
 
@@ -19,18 +29,18 @@ chrF++ and BLEU are corpus metrics against the supplied reference passages. Sema
 
 | Direction | Passages | chrF++ | BLEU | Protected values | Semantic checks baseline/custom | Median (ms) | P95 (ms) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| en → ml | 5 | 58.58 | 31.61 | 96.7% | 83.3% / 77.8% | 784.2 | 1171.6 |
-| ml → en | 5 | 65.26 | 43.42 | 100.0% | 61.1% / 61.1% | 599.8 | 774.2 |
-| en → hi | 5 | 55.34 | 31.79 | 90.0% | 72.2% / 61.1% | 690.3 | 947.8 |
-| hi → en | 5 | 69.15 | 50.48 | 78.6% | 66.7% / 66.7% | 539.7 | 775.5 |
+| en → ml | 5 | 58.58 | 31.61 | 96.7% | 83.3% / 77.8% | 852.2 | 1290.8 |
+| ml → en | 5 | 65.26 | 43.42 | 100.0% | 61.1% / 61.1% | 712.8 | 880.0 |
+| en → hi | 5 | 55.34 | 31.79 | 90.0% | 72.2% / 61.1% | 751.6 | 1037.8 |
+| hi → en | 5 | 69.15 | 50.48 | 78.6% | 66.7% / 66.7% | 594.6 | 868.9 |
 
 ## Context Contrast · T04
 
 | Context | Customized output (ml) | Latency (ms) |
 |---|---|---:|
-| Solar | സൌരോർജ്ജ ചരടിനു കേടുപാടുകൾ സംഭവിച്ചു. തുടരുന്നതിന് മുമ്പ് അത് പരിശോധിക്കുക. | 431.9 |
-| General + sewing hint | നൂലിന് കേടുപാടുകൾ സംഭവിച്ചു. തുടരുന്നതിന് മുമ്പ് അത് പരിശോധിക്കുക. | 305.5 |
-| General, no hint | ചരട് കേടായി. തുടരുന്നതിന് മുമ്പ് അത് പരിശോധിക്കുക. | 260.2 |
+| Solar | സൌരോർജ്ജ ചരടിനു കേടുപാടുകൾ സംഭവിച്ചു. തുടരുന്നതിന് മുമ്പ് അത് പരിശോധിക്കുക. | 429.2 |
+| General + sewing hint | നൂലിന് കേടുപാടുകൾ സംഭവിച്ചു. തുടരുന്നതിന് മുമ്പ് അത് പരിശോധിക്കുക. | 352.5 |
+| General, no hint | ചരട് കേടായി. തുടരുന്നതിന് മുമ്പ് അത് പരിശോധിക്കുക. | 262.4 |
 
 ## Additional Probe Coverage
 
@@ -38,20 +48,20 @@ Five short technical/general messages and two multi-sentence passages are evalua
 
 | Direction | Probe inputs | Median (ms) | P95 (ms) | Missing protected values |
 |---|---:|---:|---:|---:|
-| en → ml | 7 | 413.8 | 913.8 | 20%, 85% |
-| en → hi | 7 | 366.9 | 670.9 | 0 |
-| ml → en | 7 | 294.7 | 657.6 | 0 |
-| hi → en | 7 | 274.1 | 526.0 | 0 |
+| en → ml | 7 | 433.7 | 1006.3 | 20%, 85% |
+| en → hi | 7 | 417.3 | 788.2 | 0 |
+| ml → en | 7 | 332.7 | 726.1 | 0 |
+| hi → en | 7 | 322.3 | 762.8 | 0 |
 
 ## Incremental Chunk Buffer
 
-Emitted segments: 3. TTFT: 1039.9 ms. Completion: 3065.9 ms. Split-token errors: 0.
+Emitted segments: 3. TTFT: 1058.9 ms. Completion: 3072.4 ms. Split-token errors: 0.
 
 | Segment | Source text | Translation latency (ms) |
 |---:|---|---:|
-| 1 | INV-03 exported 125.4 kWh today.  | 238.2 |
-| 2 | The meter showed -2.5 kW.  | 212.2 |
-| 3 | Do not restart until the fault is resolved. | 211.1 |
+| 1 | INV-03 exported 125.4 kWh today.  | 256.8 |
+| 2 | The meter showed -2.5 kW.  | 200.4 |
+| 3 | Do not restart until the fault is resolved. | 211.3 |
 
 ## Aggregate Integrity and Semantic Heuristic
 
@@ -104,5 +114,5 @@ The semantic heuristic checks simple English keyword patterns after translation 
 
 ## Peak Process Memory
 
-Peak incremental RSS over evaluator startup: 936.6 MB. This is the Python ONNX evaluator process; browser WASM memory is not measured here.
+Peak incremental RSS over evaluator startup: 936.8 MB. This is the Python ONNX evaluator process; browser WASM memory is not measured here.
 

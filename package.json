@@ -10,6 +10,7 @@
     "test": "npm --workspace app run test",
     "preview": "npm --workspace app run preview",
     "sync:data": "node scripts/sync_data.mjs",
+    "licenses": "python scripts/generate_dependency_notices.py",
     "models:setup": "python scripts/setup_models.py",
     "evaluate": "python scripts/evaluate.py"
   }
