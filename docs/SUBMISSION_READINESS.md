@@ -18,9 +18,10 @@ This project targets the attached Challenge 1 brief's minimum language set: Engl
 
 ## Participant actions still required
 
+- Generate the source-only archive from the final clean commit with `python scripts/package_source.py`. It writes `Source_Code.zip` with a revision marker and excludes Git history, installed dependencies, and local model weights; restore the model files separately with `python scripts/setup_models.py` if needed.
 - [ ] Confirm every contributor individually accepted the current hackathon terms and has rights or permission for submitted contributions and incorporated Background IP.
 - [ ] Review the terms' assignment of submitted New IP and licence for incorporated Background IP; confirm they are acceptable before submitting.
-- [ ] Make the repository available to evaluators (public or evaluator access), then record its final commit SHA. No Git remote is configured in this local project.
+- [ ] Confirm the public repository or evaluator access, then record the final commit SHA after the last change is pushed. The configured remote is `https://github.com/naevdd/SolYield_Hackathon.git`.
 - [ ] Upload `Source_Code.zip` from the final code revision, `Demo_Video.mp4` (maximum five minutes), and `Written_Assessment.pdf` to the participant's named Google Drive folder; share the parent folder with viewer access and downloads enabled.
 - [ ] Complete the official Google Form, declarations, participant details, and final submission before the event deadline. This project does not submit to Drive or the form.
 - [ ] Complete the assessment independently by hand after the official questions are released. AI assistance and external help are prohibited during that assessment.

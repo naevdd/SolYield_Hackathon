@@ -64,11 +64,9 @@ app/src/components/   Four application views
 
 The mobile document describes an Expo Dev Build/Hermes adapter path. This project does not include a native Expo application.
 
-## Hackathon scope and submission notes
+## Challenge 1 evaluation scope
 
-This build targets the attached Challenge 1 brief's minimum language set: Malayalam plus Hindi, with both directions for each. Tamil remains optional; Swahili is not part of this selected minimum. The broader `data/STARTER_README.md` lists all four regional languages, so it describes a larger scope than the attached challenge brief.
+This release implements the Challenge 1 minimum language set: English↔Malayalam and English↔Hindi. Tamil is optional under that brief; Swahili is not included. The broader `data/STARTER_README.md` lists all four regional languages, which exceeds the selected Challenge 1 scope.
 
-AI assistance was used during implementation and must be accurately disclosed in the official submission. The hackathon terms require each contributor to accept the IP assignment individually and disclose pre-existing work and third-party materials. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) and [SUBMISSION_READINESS.md](docs/SUBMISSION_READINESS.md). No participant acceptance or external submission is recorded by this repository.
-
-Create the source-only submission archive after committing the final source with `python scripts/package_source.py`. It includes a revision marker and excludes Git history, installed dependencies, and local model weights; keep model artifacts separately if the organizer requires them.
+AI assistance was used during development. See [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) for the project’s model, dependency, and AI-assistance disclosures. Translation limitations and benchmark scope are documented in [BENCHMARK_REPORT.md](docs/BENCHMARK_REPORT.md) and [MODEL_COMPARISON.md](docs/MODEL_COMPARISON.md).
 
